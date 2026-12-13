@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 import requests
 import sys
+import html
+from bs4 import BeautifulSoup
 
 @dataclass
 class Job:
@@ -8,12 +10,13 @@ class Job:
     company: str
     location: str
     url: str
+    description: str = ""
     
 HEADERS = {"User-Agent": "scout/0.1 (CS student learning project)"}
 TIMEOUT = 20
 
 def fetch_greenhouse(board_token: str, company: str) -> list[Job]:
-    url = f"https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
+    url = f"https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true"
     data = fetch_json(url, company)
     if data is None: return []
     if not isinstance(data, dict): return []
@@ -23,7 +26,8 @@ def fetch_greenhouse(board_token: str, company: str) -> list[Job]:
             title = posting["title"],
             company = company,
             location = (posting.get("location") or {}).get("name", ""),
-            url = posting["absolute_url"]
+            url = posting["absolute_url"],
+            description = posting.get("content") or "" 
         ))
     return jobs
         
@@ -39,7 +43,8 @@ def fetch_lever(board_token: str, company: str) -> list[Job]:
             title = posting["text"],
             company = company,
             location = (posting.get("categories") or {}).get("location", ""),
-            url = posting["hostedUrl"]
+            url = posting["hostedUrl"],
+            description = html_to_text(posting.get("descriptionPlain") or "")
         ))
     return jobs
         
@@ -56,3 +61,10 @@ def fetch_json(url: str, company: str) -> dict | list | None:
     except ValueError as exc:
         print(f"Warning: failed to fetch {company}: {exc}", file=sys.stderr)
         return None
+    
+def html_to_text(raw: str) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    soup = BeautifulSoup(text, "html.parser")
+    return soup.get_text(separator=" ", strip=True)
