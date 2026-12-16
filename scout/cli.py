@@ -4,7 +4,19 @@ import argparse
 import sys
 
 DEFAULT_SKILLS = {"python", "git", "linux", "sql"}
-BOARDS: list[tuple[str, str, str]] = []
+BOARDS: list[tuple[str, str, str]] = [
+    ("greenhouse", "opensesame", "OpenSesame"),
+    ("greenhouse", "truefoundry", "TrueFoundry"),
+    ("greenhouse", "ritual", "Ritual"),
+    ("greenhouse", "brave", "Brave"),
+    ("greenhouse", "securitize", "Securitize"),
+    ("greenhouse", "sezzle", "Sezzle"),
+    ("lever", "jobgether", "Jobgether"),
+    ("lever", "meesho", "Meesho"),
+    ("lever", "palantir", "Palantir"),
+    ("lever", "zoox", "Zoox"),
+    ("lever", "binance", "Binance"),
+]
 
 def fetch_all_jobs(boards: list[tuple[str, str, str]]) -> list[Job]:
     jobs: list[Job] = []
@@ -18,7 +30,6 @@ def fetch_all_jobs(boards: list[tuple[str, str, str]]) -> list[Job]:
     return jobs
 
 def print_results(results: list[ScoredJob], top: int) -> None:
-    
     if not results:
         print("No matching jobs found")
         return
