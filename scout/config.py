@@ -2,11 +2,10 @@ from pathlib import Path
 import json
 
 SKILLS_PATH = Path.home() / ".config" / "scout" / "skills.json"
-DEFAULT_SKILLS = {"python", "git", "linux", "sql"}
 
 def load_skills(path: Path = SKILLS_PATH) -> set[str]:
     if not path.exists():
-        return set(DEFAULT_SKILLS)
+        return set()
         
     with path.open() as f:
         data = json.load(f)

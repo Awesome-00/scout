@@ -22,9 +22,11 @@ def fetch_all_jobs(boards: list[tuple[str, str, str]]) -> list[Job]:
     jobs: list[Job] = []
     for source, token, company in boards:
         if source == "greenhouse":
+            print(f"Fetching {company}", file=sys.stderr)
             jobs.extend(fetch_greenhouse(token, company))
         elif source == "lever":
             jobs.extend(fetch_lever(token, company))
+            print(f"Fetching {company}", file=sys.stderr)
         else:
             print(f"unknown source: {source}", file=sys.stderr)
     return jobs
@@ -63,11 +65,17 @@ def main() -> None:
 
     if args.command == "run":
         user_skills = load_skills()
+        if not user_skills: 
+            print ("No skills saved yet. Add one first: scout add-skill <skill>")
+            return
         jobs = fetch_all_jobs(BOARDS)
         results = match_jobs(jobs, user_skills, known_skills=KNOWN_SKILLS | user_skills)
         print_results(results, args.top)
 
     elif args.command == "skills":
+        user_skills = load_skills()
+        if not user_skills:
+            print ("No skills saved yet. Add one with: scout add-skill <skill>")
         for skill in sorted(load_skills()):
             print(skill)
 
