@@ -1,22 +1,8 @@
-from .config import add_skill, load_skills, remove_skill
+from .config import add_skill, load_skills, remove_skill, add_board, load_boards, remove_board
 from .fetch import Job, fetch_greenhouse, fetch_lever
 from .match import KNOWN_SKILLS, ScoredJob, match_jobs
 import argparse
 import sys
-
-BOARDS: list[tuple[str, str, str]] = [
-    ("greenhouse", "opensesame", "OpenSesame"),
-    ("greenhouse", "truefoundry", "TrueFoundry"),
-    ("greenhouse", "ritual", "Ritual"),
-    ("greenhouse", "brave", "Brave"),
-    ("greenhouse", "securitize", "Securitize"),
-    ("greenhouse", "sezzle", "Sezzle"),
-    ("lever", "jobgether", "Jobgether"),
-    ("lever", "meesho", "Meesho"),
-    ("lever", "palantir", "Palantir"),
-    ("lever", "zoox", "Zoox"),
-    ("lever", "binance", "Binance"),
-]
 
 def fetch_all_jobs(boards: list[tuple[str, str, str]]) -> list[Job]:
     jobs: list[Job] = []
@@ -60,6 +46,17 @@ def main() -> None:
 
     rm_parser = subparsers.add_parser("remove-skill", help="Remove a skill from your config.")
     rm_parser.add_argument("skill", help="Skill name to remove")
+    
+    subparsers.add_parser("boards", help="List your configured company boards.")
+    
+    add_board_parser = subparsers.add_parser("add-board", help="Add a company board to your config.")
+    add_board_parser.add_argument("source", choices=["greenhouse", "lever"], help="Job board provider")
+    
+    add_board_parser.add_argument("token", help="Board token/slug")
+    add_board_parser.add_argument("company", nargs="?", help="Display name (defaults to token)")
+    
+    rm_board_parser = subparsers.add_parser("remove-board", help="Remove a company board from your config.")
+    rm_board_parser.add_argument("target", help="Board token or company name to remove")
 
     args = parser.parse_args()
 
@@ -68,7 +65,11 @@ def main() -> None:
         if not user_skills: 
             print ("No skills saved yet. Add one first: scout add-skill <skill>")
             return
-        jobs = fetch_all_jobs(BOARDS)
+        boards = load_boards()
+        if not boards:
+            print("No boards configured. Add one first: scout add-board <source> <token> [company]")
+            return
+        jobs = fetch_all_jobs(boards)
         results = match_jobs(jobs, user_skills, known_skills=KNOWN_SKILLS | user_skills)
         print_results(results, args.top)
 
@@ -86,6 +87,21 @@ def main() -> None:
     elif args.command == "remove-skill":
         updated = remove_skill(args.skill)
         print(f"Skills ({len(updated)}): {', '.join(sorted(updated))}")
+        
+    elif args.command == "boards":
+        boards = load_boards()
+        if not boards:
+            print("No boards configured. Add one with: scout add-board <source> <token> [company]")
+        for source, token, company in boards:
+            print(f"{source}: {company} ({token})")
+            
+    elif args.command == "add-board":
+        updated = add_board(args.source, args.token, args.company)
+        print(f"Boards ({len(updated)}): {', '.join(company for _, _, company in updated)}")
+        
+    elif args.command == "remove-board":
+        updated = remove_board(args.target)
+        print(f"Boards ({len(updated)}): {', '.join(company for _, _, company in updated)}")
 
 if __name__ == "__main__":
     main()
