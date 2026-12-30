@@ -1,6 +1,7 @@
 from .config import add_skill, load_skills, remove_skill, add_board, load_boards, remove_board
 from .fetch import Job, fetch_greenhouse, fetch_lever
 from .match import KNOWN_SKILLS, ScoredJob, match_jobs
+from .store import filter_new_jobs, mark_seen
 import argparse
 import sys
 
@@ -70,8 +71,10 @@ def main() -> None:
             print("No boards configured. Add one first: scout add-board <source> <token> [company]")
             return
         jobs = fetch_all_jobs(boards)
-        results = match_jobs(jobs, user_skills, known_skills=KNOWN_SKILLS | user_skills)
+        new_jobs = filter_new_jobs(jobs)
+        results = match_jobs(new_jobs, user_skills, known_skills=KNOWN_SKILLS | user_skills)
         print_results(results, args.top)
+        mark_seen(new_jobs)
 
     elif args.command == "skills":
         user_skills = load_skills()
