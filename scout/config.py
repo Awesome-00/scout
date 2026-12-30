@@ -3,6 +3,7 @@ import json
 
 SKILLS_PATH = Path.home() / ".config" / "scout" / "skills.json"
 BOARDS_PATH = Path.home() / ".config" / "scout" / "boards.json"
+EMAIL_PATH = Path.home() / ".config" / "scout" / "email.json"
 DEFAULT_BOARDS: list[tuple[str, str, str]] = [
     ("greenhouse", "opensesame", "OpenSesame"),
     ("greenhouse", "truefoundry", "TrueFoundry"),
@@ -102,3 +103,18 @@ def remove_board(target: str, path: Path = BOARDS_PATH) -> list[tuple[str, str, 
     ]
     save_boards(updated, path)
     return updated
+
+def load_email_config(path: Path = EMAIL_PATH) -> dict[str, bool]:
+    if not path.exists():
+        return {"enabled": False, "verified": False}
+    with path.open() as f:
+        data = json.load(f)
+    return {
+        "enabled": bool(data.get("enabled", False)),
+        "verified": bool(data.get("verified", False)),
+    }
+
+
+def save_email_config(config: dict[str, bool], path: Path = EMAIL_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, indent=2))
