@@ -4,8 +4,6 @@ Python CLI that pulls internship postings from Greenhouse and Lever, scores and 
 
 ## Setup
 
-### Personal Computers
-
 Recommended (isolated install, works globally without activating a venv):
 
 ```bash
@@ -22,20 +20,11 @@ pip install -e .
 
 Then run commands directly (`scout run`, `scout add-skill python`, etc.).
 
-### Servers / Raspberry Pi (Docker)
-
-Docker keeps `scout` isolated on headless machines where a scheduler runs it in the background:
+To update after pulling new changes:
 
 ```bash
-docker compose run --rm scout
-```
-
-[compose.yaml](compose.yaml) automatically mounts `~/.config/scout` (skills, boards, email config) and `~/.local/share/scout` (`scout.db`) so state persists across runs and reboots, and reads `~/.config/scout/.env` if present.
-
-If you ever want to run the Docker version interactively from your terminal, add a shell alias:
-
-```bash
-alias scout='docker compose -f /path/to/scout/compose.yaml run --rm scout'
+git pull
+pipx install --force .   # or: .venv/bin/pip install .
 ```
 
 ## Usage
@@ -101,10 +90,7 @@ python -m unittest discover -s tests -v
 
 ```text
 scout/
-├── .dockerignore
 ├── .env.example
-├── compose.yaml
-├── Dockerfile
 ├── pyproject.toml
 ├── README.md
 ├── scout/
@@ -121,6 +107,5 @@ scout/
 
 ## Roadmap
 
-- **Done:** Greenhouse/Lever fetching, skill matching & scoring, `skills.json` & `boards.json` CLI management, SQLite deduplication, email digest notifications, unit tests, Docker setup
-- **Next:** CI/CD (GitHub Actions)
-- **Later:** Pi deploy / scheduling templates
+- **Done:** Greenhouse/Lever fetching, skill matching & scoring, `skills.json` & `boards.json` CLI management, SQLite deduplication, email digest notifications, unit tests, CI
+- **Next:** Pi deploy / scheduling templates

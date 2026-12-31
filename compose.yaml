@@ -1,9 +1,0 @@
-services:
-  scout:
-    build: .
-    env_file:
-      - path: ${HOME}/.config/scout/.env
-        required: false
-    volumes:
-      - ${HOME}/.config/scout:/root/.config/scout
-      - ${HOME}/.local/share/scout:/root/.local/share/scout

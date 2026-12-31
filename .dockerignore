@@ -1,8 +1,0 @@
-.venv/
-.git/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.env
-.pytest_cache/
-tests/
