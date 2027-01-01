@@ -22,14 +22,13 @@ def fetch_all_jobs(boards: list[tuple[str, str, str]]) -> list[Job]:
             print(f"Fetching {company}", file=sys.stderr)
             jobs.extend(fetch_greenhouse(token, company))
         elif source == "lever":
-            jobs.extend(fetch_lever(token, company))
             print(f"Fetching {company}", file=sys.stderr)
+            jobs.extend(fetch_lever(token, company))
         else:
             print(f"unknown source: {source}", file=sys.stderr)
     return jobs
 
-def print_results(results: list[ScoredJob], top: int) -> None:
-    digest = format_digest(results, top)
+def print_digest(digest: str) -> None:
     if not digest:
         print("No matching jobs found")
         return
@@ -56,26 +55,52 @@ def ensure_email_verified(email_cfg: dict[str, bool], enable: bool = False) -> d
         save_email_config(email_cfg)
     return email_cfg
 
+
+def toggle_email(email_cfg: dict[str, bool]) -> dict[str, bool]:
+    if email_cfg["enabled"]:
+        email_cfg["enabled"] = False
+        save_email_config(email_cfg)
+        print("Email notifications are now disabled.")
+    else:
+        ensure_email_verified(email_cfg, enable=True)
+        print("Email notifications are now enabled.")
+    return email_cfg
+
+
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a positive integer") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return parsed
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Find internships that match your skills.")
     parser.add_argument(
         "--mail",
         action="store_true",
-        help="Enable email notifications and send a one-time test email.",
+        help="Toggle email notifications on or off (sends a one-time test email on first enable).",
     )
     subparsers = parser.add_subparsers(dest="command")
 
     run_parser = subparsers.add_parser("run", help="Fetch and match internships.")
-    run_parser.add_argument("--top", type=int, default=15, help="how many matches to show (default: 15)")
-    run_parser.add_argument("--email", action="store_true", help="Email new matches for this run.")
+    run_parser.add_argument(
+        "--top",
+        type=_positive_int,
+        default=15,
+        help="how many matches to show (default: 15)",
+    )
 
     subparsers.add_parser("skills", help="List your saved skills.")
 
-    add_parser = subparsers.add_parser("add-skill", help="Add a skill to your config.")
-    add_parser.add_argument("skill", help="Skill name to add")
+    add_parser = subparsers.add_parser("add-skill", help="Add one or more skills to your config.")
+    add_parser.add_argument("skills", nargs="+", help="Skill name(s) to add")
 
-    rm_parser = subparsers.add_parser("remove-skill", help="Remove a skill from your config.")
-    rm_parser.add_argument("skill", help="Skill name to remove")
+    rm_parser = subparsers.add_parser("remove-skill", help="Remove one or more skills from your config.")
+    rm_parser.add_argument("skills", nargs="+", help="Skill name(s) to remove")
     
     subparsers.add_parser("boards", help="List your configured company boards.")
     
@@ -92,12 +117,7 @@ def main() -> None:
 
     if args.mail:
         email_cfg = load_email_config()
-        was_enabled = email_cfg["enabled"]
-        ensure_email_verified(email_cfg, enable=True)
-        if was_enabled:
-            print("Email notifications are already enabled.")
-        else:
-            print("Email notifications are now enabled.")
+        toggle_email(email_cfg)
         if args.command is None:
             return
 
@@ -116,13 +136,13 @@ def main() -> None:
         jobs = fetch_all_jobs(boards)
         new_jobs = filter_new_jobs(jobs)
         results = match_jobs(new_jobs, user_skills, known_skills=KNOWN_SKILLS | user_skills)
-        print_results(results, args.top)
+        digest = format_digest(results, args.top)
+        print_digest(digest)
 
         email_cfg = load_email_config()
-        if args.email or email_cfg["enabled"]:
+        if email_cfg["enabled"]:
             ensure_email_verified(email_cfg)
 
-            digest = format_digest(results, args.top)
             if digest:
                 subject = f"Scout: {len(results)} new internship match{'es' if len(results) != 1 else ''}"
                 try:
@@ -142,11 +162,13 @@ def main() -> None:
             print(skill)
 
     elif args.command == "add-skill":
-        updated = add_skill(args.skill)
+        for skill in args.skills:
+            updated = add_skill(skill)
         print(f"Skills ({len(updated)}): {', '.join(sorted(updated))}")
 
     elif args.command == "remove-skill":
-        updated = remove_skill(args.skill)
+        for skill in args.skills:
+            updated = remove_skill(skill)
         print(f"Skills ({len(updated)}): {', '.join(sorted(updated))}")
         
     elif args.command == "boards":

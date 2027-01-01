@@ -1,19 +1,25 @@
 from .match import ScoredJob
 import os
-import smtplib 
+import smtplib
+import ssl
 from email.message import EmailMessage
 
+SMTP_TIMEOUT = 20
+
+
 def format_digest(results: list[ScoredJob], top: int = 15) -> str:
-    if not results:
+    if not results or top < 1:
         return ""
     lines: list[str] = []
-    if len(results) > top:
+    count = len(results)
+    noun = "match" if count == 1 else "matches"
+    if count > top:
         lines.append(
-            f"Found {len(results)} new matches. "
-            f"Showing top {top} of {len(results)} matches."
+            f"Found {count} new {noun}. "
+            f"Showing top {top} of {count} matches."
         )
     else:
-        lines.append(f"Found {len(results)} new matches.")
+        lines.append(f"Found {count} new {noun}.")
 
     lines.append("")
     for rank, sj in enumerate(results[:top], start=1):
@@ -27,6 +33,7 @@ def format_digest(results: list[ScoredJob], top: int = 15) -> str:
         lines.append(f"    {job.url}")
         lines.append("")
     return "\n".join(lines)
+
 
 def send_email(subject: str, body: str) -> None:
     address = os.environ.get("SCOUT_EMAIL")
@@ -45,12 +52,13 @@ def send_email(subject: str, body: str) -> None:
     msg["To"] = address
     msg.set_content(body)
 
+    context = ssl.create_default_context()
     if port == 465:
-        with smtplib.SMTP_SSL(host, port) as smtp:
+        with smtplib.SMTP_SSL(host, port, timeout=SMTP_TIMEOUT, context=context) as smtp:
             smtp.login(address, password)
             smtp.send_message(msg)
     else:
-        with smtplib.SMTP(host, port) as smtp:
-            smtp.starttls()
+        with smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT) as smtp:
+            smtp.starttls(context=context)
             smtp.login(address, password)
             smtp.send_message(msg)
