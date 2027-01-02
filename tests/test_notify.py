@@ -30,13 +30,18 @@ class FormatDigestTests(unittest.TestCase):
 
     def test_includes_all_job_fields(self) -> None:
         digest = format_digest([make_scored_job(1)], top=5)
-        self.assertIn("Found 1 new matches.", digest)
+        self.assertIn("Found 1 new match.", digest)
         self.assertIn("#1  Software Engineer Intern 1", digest)
         self.assertIn("Acme | Remote", digest)
         self.assertIn("matched: python", digest)
         self.assertIn("missing: docker", digest)
         self.assertIn("- remote job (+30)", digest)
         self.assertIn("https://example.com/jobs/1", digest)
+
+    def test_non_positive_top_returns_empty_string(self) -> None:
+        results = [make_scored_job(1)]
+        self.assertEqual(format_digest(results, top=0), "")
+        self.assertEqual(format_digest(results, top=-1), "")
 
     def test_truncates_to_top(self) -> None:
         results = [make_scored_job(i) for i in range(1, 5)]
@@ -93,23 +98,42 @@ class CliEmailFlowTests(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 1)
             mock_mark_seen.assert_not_called()
 
-    def test_mail_flag_sends_test_email_once_and_saves_config(self) -> None:
+    def test_mail_flag_toggles_on_off_on(self) -> None:
         cfg = {"enabled": False, "verified": False}
         with (
             patch.object(cli, "load_email_config", return_value=cfg),
             patch.object(cli, "save_email_config") as mock_save,
             patch.object(cli, "send_email") as mock_send,
         ):
+            # First call: disabled & unverified -> sends test email and enables
             self._run_cli(["scout", "--mail"])
             mock_send.assert_called_once()
             mock_save.assert_called_once_with({"enabled": True, "verified": True})
 
-            # Second call: already verified & enabled -> no duplicate test email
+            # Second call: enabled -> disables without sending email
             mock_send.reset_mock()
             mock_save.reset_mock()
             self._run_cli(["scout", "--mail"])
             mock_send.assert_not_called()
-            mock_save.assert_not_called()
+            mock_save.assert_called_once_with({"enabled": False, "verified": True})
+
+            # Third call: disabled & already verified -> re-enables without duplicate test email
+            mock_send.reset_mock()
+            mock_save.reset_mock()
+            self._run_cli(["scout", "--mail"])
+            mock_send.assert_not_called()
+            mock_save.assert_called_once_with({"enabled": True, "verified": True})
+
+    def test_run_rejects_removed_email_flag(self) -> None:
+        with self.assertRaises(SystemExit) as ctx:
+            self._run_cli(["scout", "run", "--email"])
+        self.assertEqual(ctx.exception.code, 2)
+
+    def test_run_rejects_non_positive_top(self) -> None:
+        for bad in ("0", "-1"):
+            with self.assertRaises(SystemExit) as ctx:
+                self._run_cli(["scout", "run", "--top", bad])
+            self.assertEqual(ctx.exception.code, 2)
 
 
 if __name__ == "__main__":
